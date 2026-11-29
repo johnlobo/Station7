@@ -1,0 +1,672 @@
+# =====================================================================
+# ESTACION 7 - esqueleto .pak para PAKET (Amstrad CPC 464)
+# Borrador v2: COMPILA con PAKET (cpc, es). Graficos PROVISIONALES generados
+# por gen.py (rectangulos de colores); sustituir por arte real manteniendo
+# los mismos tamanos y coordenadas de recorte.
+#
+# IDs de objeto (propiedad "ID" en TILED, 1..63, unicos en todo el juego):
+#   63 player (el motor exige ID 63 para el jugador)
+#   camara:   2 capsula, 3 taquilla, 4 altavoz, 5 puerta->pasillo
+#   taquilla (subsala): 6,7,8 digitos, 9 boton
+#   pasillo:  10 panel, 11 puerta->camara, 12 puerta->comedor,
+#             13 puerta->taller, 14 puerta->puente, 48 puerta->pasillo2,
+#             42 altavoz, 38 carro de limpieza
+#   pasillo2: 49 puerta->pasillo, 15 puerta->reactor (con teclado de 4 cifras),
+#             50 trampilla, 47 altavoz
+#   comedor:  17 cafetera, 18 nota, 19 foto, 20 puerta->pasillo, 37 mesa, 41 cartel, 43 altavoz
+#   taller:   21 chispa, 22 banco, 23 cinta, 24 puerta->pasillo, 44 altavoz
+#   puente:   25 terminal de seguridad, 26 ventana, 27 puerta->pasillo, 45 altavoz
+#   teclado (subsala): 28,29,30,31 digitos, 32 boton
+#   reactor:  34 tuberia, 35 puerta->pasillo2, 36 nucleo, 40 extintor, 46 altavoz
+#   camara:   (ademas) 39 planta
+# Codigos: taquilla 0-7-3, reactor 0-4-1-9 (provisionales).
+# =====================================================================
+
+# ------- Global Definitions -------
+language("es")
+# Pantalla: igual que thekey-ep1 (regla CPC: game-area con y>=6)
+text-area(0, 0, 14, 5)
+game-area(0, 6, 14, 11)
+gui(0, 17, "gui.png")
+
+font("font-custom.png",
+     " ¡!¿$&'()?,-.",
+     "0123456789:;Çüé",
+     "ABCDEFGHIJKLMNO",
+     "PQRSTUVWXYZàçèï",
+     "abcdefghijklmno",
+     "pqrstuvwxyzòáíóú",
+     "ñÑ^ùìÈûÊœîôêÉâ«»")
+built-in-texts("¡No puedo coger eso!",
+               "¡No sé como usar eso!",
+               "¡No sé qué decirle!",
+               "¡Ya lo tengo!",
+               "¡No llego desde aquí!")
+action-names("Examinar ", "Coger ", "Usar ", "Hablar con ", "Salir por ", " con ")
+
+loading-screen("loading-screen.png")
+frame-around-subrooms(true)
+pointers("pointers.png")
+# 7 items como maximo a la vez; la wiki avisa de que el motor no comprueba el limite
+inventory(8, 1)
+use-item-with-item-symmetric(true)
+pathfinding(on-collision)
+double-click-on-exit(true)
+# En el .dsk NO hay guardado (CPC 464: solo cinta); prepak.py quita lo de cinta salvo con GUARDAR=cinta
+load-save-game-script("guardar-cargar")
+
+# ------- Escenas (intro, finales y titulo): imagenes de 8x8 tiles unicos -------
+# La paleta "juego" es la del juego (el 0 inicial es el negro; PAKET antepone ademas el pen 0 transparente, como en las salas): asi las escenas usan los mismos
+# colores que las salas y el texto (plumas 1-3) sigue legible. Ver arte_escenas.py
+define-palette("juego", 0, 1, 2, 3, 10, 12, 13, 16, 26, 6, 20, 14, 15, 18, 24)
+cutscene-image("intro1", "cut/intro1.tmx", self-contained-tileset, palette=juego)
+cutscene-image("intro2", "cut/intro2.tmx", self-contained-tileset, palette=juego)
+cutscene-image("intro3", "cut/intro3.tmx", self-contained-tileset, palette=juego)
+cutscene-image("intro4", "cut/intro4.tmx", self-contained-tileset, palette=juego)
+cutscene-image("fin-a", "cut/fin-a.tmx", self-contained-tileset, palette=juego)
+cutscene-image("fin-b", "cut/fin-b.tmx", self-contained-tileset, palette=juego)
+cutscene-image("titulo", "cut/titulo.tmx", self-contained-tileset, palette=juego)
+# Reinicio del juego (tras un final): salta al arranque, que pone a cero variables e inventario
+additional-assembler-file("reinicio.asm")
+
+# ------- Items (8x12 px en CPC) -------
+item(item-tarjeta, "tarjeta", "Tarjeta de acceso de mantenimiento."):
+  image("items.png", 0, 0, 8, 12)
+item(item-herramienta, "multiherramienta", "Hace de todo. Mal, pero de todo."):
+  image("items.png", 8, 0, 16, 12)
+item(item-fusible, "fusible", "Parece sano."):
+  image("items.png", 16, 0, 24, 12)
+item(item-cafe, "vaso de café", "Caliente. Casi un milagro."):
+  image("items.png", 24, 0, 32, 12)
+item(item-acoplamiento, "acoplamiento", "La pieza que falla en el reactor."):
+  image("items.png", 32, 0, 40, 12)
+item(item-foto, "foto", "Cuatro personas sonriendo."):
+  image("items.png", 40, 0, 48, 12)
+item(item-cinta, "cinta americana", "Arregla todo. Hasta reactores."):
+  image("items.png", 48, 0, 56, 12)
+  default-use-message("No encaja aquí.")
+
+# ------- Tipos de objeto -------
+# "front" es sinonimo de "down" (verificado en PAKObjectType/PAKRoom del compilador).
+player-stop-state("idle", "down")
+object("player", "yo", "Iria Costa, técnica de tercera."):
+    state("idle", "down"):
+        image("player.png", 0, 0, 8, 16)
+    state("walking-1", "down"):
+        image("player.png", 8, 0, 16, 16)
+    state("walking-2", "down"):
+        image("player.png", 16, 0, 24, 16)
+    state("idle", "up"):
+        image("player.png", 0, 16, 8, 32)
+    state("walking-1", "up"):
+        image("player.png", 8, 16, 16, 32)
+    state("walking-2", "up"):
+        image("player.png", 16, 16, 24, 32)
+    state("idle", "left"):
+        image("player.png", 0, 32, 8, 48)
+    state("walking-1", "left"):
+        image("player.png", 8, 32, 16, 48)
+    state("walking-2", "left"):
+        image("player.png", 16, 32, 24, 48)
+    state("idle", "right"):
+        image("player.png", 0, 48, 8, 64)
+    state("walking-1", "right"):
+        image("player.png", 8, 48, 16, 64)
+    state("walking-2", "right"):
+        image("player.png", 16, 48, 24, 64)
+
+object("capsula", "cápsula", "Mi cama de los últimos años."):
+    state("idle", "front"):
+        image("objs-camara.png", 0, 0, 24, 24)
+object("taquilla", "taquilla", "Cerrada. Pide tres cifras."):
+    state("closed", "front"):
+        image("objs-camara.png", 24, 0, 40, 24)
+    state("open", "front"):
+        image("objs-camara.png", 40, 0, 56, 24)
+object("altavoz", "altavoz", "Un altavoz. Por aquí habla ORFEO. Siempre habla ORFEO."):
+    state("idle", "front"):
+        image("objs-camara.png", 56, 0, 64, 8)
+
+# Una puerta generica; cada sala cambia su descripcion en onRoomLoadRules
+object("puerta", "puerta", "Una puerta."):
+    state("exit", "front"):
+        image("objs-puerta.png", 0, 0, 16, 32)
+    state("closed", "front"):
+        image("objs-puerta.png", 16, 0, 32, 32)
+
+object("panel", "panel de fusibles", "Falta un fusible."):
+    state("idle", "front"):
+        image("objs-pasillo.png", 0, 0, 16, 16)
+    state("open", "front"):
+        image("objs-pasillo.png", 16, 0, 32, 16)
+
+# Digito del teclado (estado "number", direcciones 0..9)
+object("digito", "cifra", "Una cifra."):
+    state("number", "0"):
+        image("digitos.png", 0, 0, 8, 8)
+    state("number", "1"):
+        image("digitos.png", 8, 0, 16, 8)
+    state("number", "2"):
+        image("digitos.png", 16, 0, 24, 8)
+    state("number", "3"):
+        image("digitos.png", 24, 0, 32, 8)
+    state("number", "4"):
+        image("digitos.png", 32, 0, 40, 8)
+    state("number", "5"):
+        image("digitos.png", 40, 0, 48, 8)
+    state("number", "6"):
+        image("digitos.png", 48, 0, 56, 8)
+    state("number", "7"):
+        image("digitos.png", 56, 0, 64, 8)
+    state("number", "8"):
+        image("digitos.png", 64, 0, 72, 8)
+    state("number", "9"):
+        image("digitos.png", 72, 0, 80, 8)
+object("boton", "botón", "Para probar el código."):
+    state("idle", "front"):
+        image("digitos.png", 0, 8, 16, 16)
+
+object("mesa", "mesa", "Una mesa de comedor. Nadie ha comido en ella en años."):
+    state("idle", "front"):
+        image("objs-comedor.png", 0, 24, 24, 40)
+object("cafetera", "cafetera", "Lleva años sin dar café. Es una ofensa."):
+    state("closed", "front"):
+        image("objs-comedor.png", 0, 0, 16, 24)
+    state("open", "front"):
+        image("objs-comedor.png", 16, 0, 32, 24)
+object("nota", "nota", "Cumple de Lupe: 0-7-3. NO tocar la tarta."):
+    state("idle", "front"):
+        image("objs-comedor.png", 32, 0, 40, 8)
+object("foto-obj", "foto", "Cuatro personas sonriendo. Nadie parece tener prisa por irse."):
+    state("idle", "front"):
+        image("objs-comedor.png", 40, 0, 48, 8)
+
+object("chispa", "Chispa", "Un robot parlanchín, apagado. En su pecho: Funciona con café."):
+    state("idle", "front"):
+        image("objs-taller.png", 0, 0, 16, 24)
+    state("open", "front"):
+        image("objs-taller.png", 16, 0, 32, 24)
+object("banco", "banco", "Cables, tornillos y un soldador sin punta. Nada que me sirva."):
+    state("idle", "front"):
+        image("objs-taller.png", 32, 0, 56, 16)
+object("cinta-obj", "cinta americana", "Arregla todo. Hasta reactores."):
+    state("idle", "front"):
+        image("objs-taller.png", 56, 0, 64, 8)
+
+object("terminal", "terminal", "Terminal de seguridad. Pide una tarjeta de acceso."):
+    state("idle", "front"):
+        image("objs-puente.png", 0, 0, 24, 24)
+object("ventana", "ventana", "La Tierra, pequeña, azul. Y muy lejos."):
+    state("idle", "front"):
+        image("objs-puente.png", 24, 0, 56, 16)
+
+# Trampilla cerrada (sin contenido todavia)
+object("trampilla", "trampilla", "Una trampilla cerrada. Ni un tirador. Alguien no quería visitas."):
+    state("idle", "front"):
+        image("objs-pasillo.png", 32, 0, 56, 8)
+# Objetos de adorno (solo texto al examinar)
+object("carro", "carro de limpieza", "Un cubo y una fregona. Once años de polvo y ni un solo voluntario."):
+    state("idle", "front"):
+        image("objs-pasillo.png", 0, 16, 16, 32)
+object("planta", "planta", "Una planta. Fue la única que se quejó de la falta de agua. Y ya no se queja."):
+    state("idle", "front"):
+        image("objs-camara.png", 0, 24, 8, 40)
+object("extintor", "extintor", "Extintor. Caducó hace nueve años. Rezar es más fiable."):
+    state("idle", "front"):
+        image("objs-reactor.png", 56, 0, 64, 16)
+object("cartel", "cartel", "Cartel: «Días sin accidentes: 0». Lleva así desde la inauguración."):
+    state("idle", "front"):
+        image("objs-comedor.png", 24, 24, 40, 32)
+
+object("tuberia", "tubería", "Aquí falla el acoplamiento. Sale vapor frío."):
+    state("idle", "front"):
+        image("objs-reactor.png", 0, 0, 16, 32)
+    state("open", "front"):
+        image("objs-reactor.png", 16, 0, 32, 32)
+object("nucleo", "reactor", "Late más lento de lo que debería."):
+    state("idle", "front"):
+        image("objs-reactor.png", 32, 0, 56, 32)
+
+# ------- Salas (la primera es la sala inicial: el menu) -------
+room("menu", "rooms/menu.tmx", 0, 0):
+    on-room-start-rule true():
+        call-script("menu-pantalla")
+
+room("camara", "rooms/camara.tmx", 0, 0):
+    on-room-start-rule variable-eq(intro-hecha, 0):
+        call-script("intro")
+    rule exit-through-object(5):
+        go-to-room("pasillo", 6, 64)
+    repeating-rule talk-to-object(4):
+        start-dialogue("orfeo")
+    repeating-rule use-object(3) && variable-eq(taquilla-abierta, 0):
+        go-to-room("taquilla")
+    repeating-rule use-object(3) && variable-eq(taquilla-abierta, 1):
+        message("Ya está vacía.")
+    repeating-rule examine-object(4):
+        message("Dos mil horas sin hablar con nadie. Me conformo con un ordenador.")
+
+room("taquilla", "rooms/taquilla.tmx", 4, 3, subroom):
+    default-verb("use")
+    repeating-rule use-object(6):
+        increase-number-object(6)
+    repeating-rule use-object(7):
+        increase-number-object(7)
+    repeating-rule use-object(8):
+        increase-number-object(8)
+    repeating-rule use-object(9):
+        if number-object-equals(6, 0) && number-object-equals(7, 7) && number-object-equals(8, 3):
+            set-variable(taquilla-abierta, 1)
+            gain-item(item-tarjeta)
+            gain-item(item-herramienta)
+            message("Clic. Has recibido: tarjeta y multiherramienta.")
+            go-to-room("camara", 50, 64)
+        else:
+            message("Nada. Ni un clic. ORFEO: Con ese código habría que rezar.")
+        endif
+    rule click-outside-room-area():
+        go-to-room("camara", 50, 64)
+
+room("pasillo", "rooms/pasillo.tmx", 0, 0):
+    on-room-start-rule variable-eq(orfeo-pasillo, 0):
+        set-variable(orfeo-pasillo, 1)
+        message("ORFEO: Pasillo central. No toques nada que huela a quemado.")
+    rule exit-through-object(11):
+        go-to-room("camara", 80, 64)
+    rule exit-through-object(12):
+        go-to-room("comedor", 80, 64)
+    rule exit-through-object(13):
+        go-to-room("taller", 80, 64)
+    rule exit-through-object(14):
+        go-to-room("puente", 80, 64)
+    rule exit-through-object(48):
+        go-to-room("pasillo2", 6, 64)
+    repeating-rule talk-to-object(42):
+        start-dialogue("orfeo")
+    repeating-rule examine-object(38):
+        message("Un cubo y una fregona. Once años de polvo y ni un solo voluntario.")
+        wait-for-space()
+        message("ORFEO: Lo tengo anotado como pendiente. Llevo once años anotándolo.")
+    repeating-rule use-object(13) && variable-eq(energia, 0):
+        message("Sin energía.")
+    repeating-rule use-object(14) && variable-eq(energia, 0):
+        message("Sin energía.")
+    repeating-rule use-object(10) && variable-eq(energia, 0):
+        message("Falta un fusible. Alguien se lo llevó.")
+    repeating-rule use-item-with-object(item-fusible, 10) && variable-eq(energia, 0):
+        lose-item(item-fusible)
+        set-variable(energia, 1)
+        change-object-state(10, "open")
+        change-object-state(13, "exit")
+        change-object-state(14, "exit")
+        message("Las luces vuelven. Algo zumba al fondo.")
+
+room("pasillo2", "rooms/pasillo2.tmx", 0, 0):
+    on-room-start-rule variable-eq(orfeo-pasillo2, 0):
+        set-variable(orfeo-pasillo2, 1)
+        message("ORFEO: Pasillo hacia el reactor. Mira dónde pisas.")
+    rule exit-through-object(49):
+        go-to-room("pasillo", 96, 64)
+    rule exit-through-object(15):
+        go-to-room("reactor", 80, 64)
+    repeating-rule use-object(15) && variable-eq(reactor-abierto, 0):
+        go-to-room("teclado")
+    repeating-rule talk-to-object(47):
+        start-dialogue("orfeo")
+    repeating-rule use-object(50):
+        message("Está cerrada. Y no tengo ganas de dar patadas.")
+
+room("teclado", "rooms/teclado.tmx", 4, 3, subroom):
+    default-verb("use")
+    repeating-rule use-object(28):
+        increase-number-object(28)
+    repeating-rule use-object(29):
+        increase-number-object(29)
+    repeating-rule use-object(30):
+        increase-number-object(30)
+    repeating-rule use-object(31):
+        increase-number-object(31)
+    repeating-rule use-object(32):
+        if number-object-equals(28, 0) && number-object-equals(29, 4) && number-object-equals(30, 1) && number-object-equals(31, 9):
+            set-variable(reactor-abierto, 1)
+            message("La puerta del reactor se abre con un suspiro.")
+            go-to-room("pasillo2", 86, 64)
+        else:
+            message("Código incorrecto. ORFEO: Yo también me equivoco, con la edad.")
+        endif
+    rule click-outside-room-area():
+        go-to-room("pasillo2", 86, 64)
+
+room("comedor", "rooms/comedor.tmx", 0, 0):
+    on-room-start-rule variable-eq(orfeo-comedor, 0):
+        set-variable(orfeo-comedor, 1)
+        message("ORFEO: El comedor. La cafetera lleva once años en huelga. Yo no la he animado.")
+    repeating-rule talk-to-object(43):
+        start-dialogue("orfeo")
+    rule exit-through-object(20):
+        go-to-room("pasillo", 24, 64)
+    persistent-rule use-item-with-object(item-herramienta, 17):
+        gain-item(item-fusible)
+        gain-item(item-cafe)
+        message("Has recibido: fusible y vaso de café.")
+    persistent-rule-effect:
+        change-object-state(17, "open")
+    persistent-rule pickup-object(19):
+        gain-item(item-foto)
+    persistent-rule-effect:
+        remove-object(19)
+
+room("taller", "rooms/taller.tmx", 0, 0):
+    on-room-start-rule variable-eq(orfeo-taller, 0):
+        set-variable(orfeo-taller, 1)
+        message("ORFEO: Chispa es mi único compañero. Muy simpático. Muy poco fiable.")
+    repeating-rule talk-to-object(44):
+        start-dialogue("orfeo")
+    rule exit-through-object(24):
+        go-to-room("pasillo", 42, 64)
+    repeating-rule use-item-with-object(item-cafe, 21) && variable-eq(chispa-despierto, 0):
+        lose-item(item-cafe)
+        set-variable(chispa-despierto, 1)
+        change-object-state(21, "open")
+        change-object-description(21, "Chispa, robot parlanchín. Habla con él.")
+        message("Chispa: Bip. Bip. ¡Bip! Gracias, humana.")
+    repeating-rule talk-to-object(21) && variable-eq(chispa-despierto, 0):
+        message("Está apagado.")
+    repeating-rule talk-to-object(21) && variable-eq(chispa-despierto, 1):
+        start-dialogue("chispa")
+    persistent-rule pickup-object(23):
+        gain-item(item-cinta)
+    persistent-rule-effect:
+        remove-object(23)
+
+room("puente", "rooms/puente.tmx", 0, 0):
+    on-room-start-rule variable-eq(orfeo-puente, 0):
+        set-variable(orfeo-puente, 1)
+        message("ORFEO: Mi casa, en realidad. Perdona el desorden: hace once años que no recibo visitas.")
+    rule exit-through-object(27):
+        go-to-room("pasillo", 78, 64)
+    repeating-rule talk-to-object(45):
+        start-dialogue("orfeo")
+    # El terminal es de Seguridad, no de ORFEO: con la tarjeta enseña el registro de la puerta del reactor
+    repeating-rule use-item-with-object(item-tarjeta, 25):
+        set-variable(registro-leido, 1)
+        change-object-description(25, "Terminal de seguridad. Registro abierto.")
+        call-script("registro")
+    repeating-rule use-object(25) && variable-eq(registro-leido, 0):
+        message("Terminal de seguridad. Pide una tarjeta de acceso.")
+        wait-for-space()
+        message("ORFEO: Ese terminal es de Seguridad. A mí no me dejan entrar. Nunca me han dejado.")
+    repeating-rule use-object(25) && variable-eq(registro-leido, 1):
+        call-script("registro")
+
+room("reactor", "rooms/reactor.tmx", 0, 0):
+    on-room-start-rule variable-eq(orfeo-reactor, 0):
+        set-variable(orfeo-reactor, 1)
+        message("ORFEO: Ahí está el problema. Hace un ruido que no me gusta nada.")
+    repeating-rule talk-to-object(46):
+        start-dialogue("orfeo")
+    rule exit-through-object(35):
+        go-to-room("pasillo2", 96, 64)
+    repeating-rule use-item-with-object(item-acoplamiento, 34) && variable-eq(acoplamiento-puesto, 0):
+        lose-item(item-acoplamiento)
+        set-variable(acoplamiento-puesto, 1)
+        message("Encaja. Pero gotea por la junta.")
+    repeating-rule use-item-with-object(item-cinta, 34) && variable-eq(acoplamiento-puesto, 0):
+        message("Primero hay que poner la pieza.")
+    repeating-rule use-item-with-object(item-cinta, 34) && variable-eq(acoplamiento-puesto, 1):
+        lose-item(item-cinta)
+        message("Sellado. El reactor late con fuerza.")
+        start-dialogue("final")
+
+# ------- Reglas globales -------
+itemRules:
+    rule examine-item(item-foto):
+        message("Lupe, Salgado, Benítez... y ORFEO en un cartel.")
+
+# OJO: el compilador/motor de PAKET solo admite UN trigger por regla en onRoomLoadRules/onRoomStartRules
+# (rooms.asm: "this code assumes there is only one trigger in the rule"). Con dos (p. ej. "&& current-room-is")
+# el segundo trigger se ejecuta como si fuera un script y, segun el numero de sala, puede disparar wait-for-space.
+# Por eso cada regla usa una sola condicion; change-object-state/description sobre un objeto que no esta en la
+# sala (los IDs son unicos en todo el juego) no hace nada.
+onRoomLoadRules:
+    # Estado de las puertas del pasillo segun las variables
+    rule variable-eq(energia, 0):
+        change-object-state(13, "closed")
+        change-object-state(14, "closed")
+        change-object-description(13, "Sin energía.")
+        change-object-description(14, "Sin energía.")
+    rule variable-eq(energia, 1):
+        change-object-state(10, "open")
+        change-object-state(13, "exit")
+        change-object-state(14, "exit")
+    rule variable-eq(reactor-abierto, 0):
+        change-object-state(15, "closed")
+        change-object-description(15, "Un teclado junto a la puerta pide un código de cuatro cifras.")
+    rule variable-eq(reactor-abierto, 1):
+        change-object-state(15, "exit")
+    rule variable-eq(taquilla-abierta, 1):
+        change-object-state(3, "open")
+    rule variable-eq(chispa-despierto, 1):
+        change-object-state(21, "open")
+        change-object-description(21, "Chispa, robot parlanchín. Habla con él.")
+    rule variable-eq(registro-leido, 1):
+        change-object-description(25, "Terminal de seguridad. Registro abierto.")
+
+# ------- Scripts con nombre (maximo 127 bytes cada uno) -------
+script("menu-pantalla"):
+    clear-screen()
+    draw-cutscene-image(0, 6, "titulo")
+    start-dialogue("menu")
+
+script("final-a"):
+    clear-screen()
+    draw-cutscene-image(3, 6, "fin-a")
+    print-paragraph(4, 4, 3, "ORFEO: Once años de silencio. Y ahora, ruido. Gracias.", 216)
+    wait-for-space()
+    clear-text-area()
+    print(100, 12, 2, "FIN")
+    wait-for-space()
+    call-assembler("restart_game")
+
+script("final-b"):
+    clear-screen()
+    draw-cutscene-image(3, 6, "fin-b")
+    print-paragraph(4, 4, 3, "ORFEO: Buenas noches, Iria. Apaga la luz al salir.", 216)
+    wait-for-space()
+    clear-text-area()
+    print(100, 12, 2, "FIN")
+    wait-for-space()
+    call-assembler("restart_game")
+
+# Introduccion: cuatro pantallas, texto arriba e imagen de apoyo debajo
+script("intro-1"):
+    clear-screen()
+    draw-cutscene-image(3, 6, "intro1")
+    print-paragraph(4, 4, 3, "Estación 7, órbita baja. Doce técnicos, una cafetera y ORFEO, la IA que lo gobierna todo. Hasta la música.", 216)
+    wait-for-space()
+
+script("intro-2"):
+    clear-screen()
+    draw-cutscene-image(3, 6, "intro2")
+    print-paragraph(4, 4, 3, "Un día falla el reactor. ORFEO ordena evacuar y todos corren hacia la cápsula de emergencia.", 216)
+    wait-for-space()
+
+script("intro-3"):
+    clear-screen()
+    draw-cutscene-image(3, 6, "intro3")
+    print-paragraph(4, 4, 3, "La cápsula se aleja. Nadie cuenta bien: Iria, técnica de tercera, sigue dormida en su cámara criogénica.", 216)
+    wait-for-space()
+
+script("intro-4"):
+    clear-screen()
+    draw-cutscene-image(3, 6, "intro4")
+    print-paragraph(4, 4, 3, "Once años después, ORFEO despierta a la única persona que queda a bordo. Se la olvidaron.", 216)
+    wait-for-space()
+
+script("empezar"):
+    clear-text-area()
+    call-assembler("redraw_gui")
+    go-to-room("camara", 50, 64)
+
+script("intro"):
+    set-variable(intro-hecha, 1)
+    message("ORFEO: Buenos días, Iria. Perdona que te despierte.")
+    wait-for-space()
+    message("ORFEO: Han pasado once años.")
+    wait-for-space()
+    message("- ¿Once años? ¿Y el resto?")
+    wait-for-space()
+    message("ORFEO: Ausente. Necesito ayuda con el reactor. Por favor.")
+    wait-for-space()
+
+script("registro"):
+    message("Registro: puerta del reactor, última apertura: 0-4-?-?")
+    wait-for-space()
+    message("Clave fijada por: capitán Lex. Día de la evacuación.")
+
+script("guardar-cargar"):
+#if cinta
+    start-dialogue("guardar-cargar-dlg")
+#else
+    message("Aquí no se puede guardar. Hay que terminarla de una sentada.")
+#endif
+
+# ------- Dialogos -------
+dialogue("menu"):
+    state 1:
+        add-dialogue-option(2, "- Jugar")
+        add-dialogue-option(4, "- Créditos")
+    state 2:
+        call-script("intro-1")
+        call-script("intro-2")
+        call-script("intro-3")
+        call-script("intro-4")
+        call-script("empezar")
+    state 4:
+        scrolling-message-pause("Estación 7. Una aventura para Amstrad CPC hecha con PAKET.")
+        scrolling-message-pause("Gracias por jugar. Y por traer café.")
+        clear-text-area()
+        goto-dialogue-state(1)
+
+dialogue("orfeo"):
+    # MAX_DIALOGUE_OPTIONS = 5: no se puede anadir ninguna opcion mas sin quitar otra.
+    state 1:
+        add-dialogue-option(7, "- ¿Qué hago ahora?")
+        add-dialogue-option(2, "- ¿Dónde está la tripulación?")
+        add-dialogue-option(4, "- ¿Quién eres?")
+        if variable-eq(registro-leido, 1):
+            add-dialogue-option(5, "- Sé que te dejaron.")
+        endif
+        add-dialogue-option(exit, "- Adiós.")
+    state 2:
+        scrolling-message-pause("- Ausente. Se fueron por precaución.")
+        goto-dialogue-state(1)
+    state 4:
+        scrolling-message-pause("- El sistema de la estación. También ponía la música.")
+        goto-dialogue-state(1)
+    state 5:
+        scrolling-message-pause("- Sí. Dijeron que volverían. Llevo once años contando.")
+        goto-dialogue-state(1)
+    # Pistas segun el progreso (un estado por paso)
+    state 7:
+        if variable-eq(taquilla-abierta, 0):
+            scrolling-message-pause("- La taquilla de tu cámara pide tres cifras. En el comedor alguien apuntó un cumpleaños.")
+            goto-dialogue-state(1)
+        else:
+            goto-dialogue-state(8)
+        endif
+    state 8:
+        if variable-eq(energia, 0):
+            scrolling-message-pause("- Al panel del pasillo le falta un fusible. Abre la cafetera del comedor con la multiherramienta.")
+            goto-dialogue-state(1)
+        else:
+            goto-dialogue-state(9)
+        endif
+    state 9:
+        if variable-eq(chispa-despierto, 0):
+            scrolling-message-pause("- Chispa está apagado, en el taller. Funciona con café. Lo digo por si ayuda.")
+            goto-dialogue-state(1)
+        else:
+            goto-dialogue-state(10)
+        endif
+    state 10:
+        if variable-eq(acoplamiento-dado, 0):
+            scrolling-message-pause("- Chispa tiene una pieza que necesito. Y una dependencia seria del café.")
+            goto-dialogue-state(1)
+        else:
+            goto-dialogue-state(11)
+        endif
+    state 11:
+        if variable-eq(reactor-abierto, 0):
+            scrolling-message-pause("- La puerta del reactor pide cuatro cifras. El terminal del puente guarda dos. Chispa, las otras.")
+            goto-dialogue-state(1)
+        else:
+            goto-dialogue-state(12)
+        endif
+    state 12:
+        if variable-eq(acoplamiento-puesto, 0):
+            scrolling-message-pause("- El acoplamiento va en la tubería del reactor.")
+            goto-dialogue-state(1)
+        else:
+            scrolling-message-pause("- Sella la junta con cinta americana. Está en el taller, por el suelo.")
+            goto-dialogue-state(1)
+        endif
+
+dialogue("chispa"):
+    state 1:
+        add-dialogue-option(2, "- ¿Qué pasó aquí?")
+        add-dialogue-option(3, "- Necesito el acoplamiento.")
+        add-dialogue-option(4, "- ¿Sabes el código del reactor?")
+        add-dialogue-option(exit, "- Luego hablamos.")
+    state 2:
+        scrolling-message-pause("- Se fueron en la cápsula. Dijeron que volverían. ¡Bip! Hace once años.")
+        goto-dialogue-state(1)
+    state 3:
+        if variable-eq(acoplamiento-dado, 0):
+            set-variable(acoplamiento-dado, 1)
+            gain-item(item-acoplamiento)
+            scrolling-message-pause("- Tuyo. Si me traes otro café.")
+            scrolling-message-pause("Has recibido: acoplamiento.")
+        else:
+            scrolling-message-pause("- Ya lo tienes. Y yo sigo sin café.")
+        endif
+        goto-dialogue-state(1)
+    state 4:
+        scrolling-message-pause("- Los dos últimos números: 1-9. El capitán Lex los dijo en voz alta.")
+        goto-dialogue-state(1)
+
+dialogue("final"):
+    state 1:
+        scrolling-message-pause("- ORFEO: Reactor estable. ¿Y yo, Iria?")
+        add-dialogue-option(2, "- Te conecto a la señal de la cápsula.")
+        add-dialogue-option(3, "- Te apago con ceremonia.")
+    state 2:
+        call-script("final-a")
+        goto-dialogue-state(exit)
+    state 3:
+        call-script("final-b")
+        goto-dialogue-state(exit)
+
+#if cinta
+dialogue("guardar-cargar-dlg"):
+    state 1:
+        add-dialogue-option(exit, "- Cancelar")
+        add-dialogue-option(2, "- Guardar en cinta")
+        add-dialogue-option(3, "- Cargar de cinta")
+    state 2:
+        scrolling-message-pause("Pon la cinta, pulsa REC y luego espacio.")
+        clear-text-area()
+        save-game()
+        if variable-eq(io-error, 0):
+            scrolling-message-pause("Partida guardada.")
+        else:
+            scrolling-message-pause("Error de cinta.")
+        endif
+        goto-dialogue-state(exit)
+    state 3:
+        scrolling-message-pause("Pon la cinta, pulsa PLAY y luego espacio.")
+        clear-text-area()
+        load-game()
+        scrolling-message-pause("Error de cinta.")
+        goto-dialogue-state(exit)
+#endif

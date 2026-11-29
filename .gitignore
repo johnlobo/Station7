@@ -1,0 +1,7 @@
+# Salida generada
+build/
+estacion7-build.pak
+__pycache__/
+*.pyc
+*.jar
+.DS_Store

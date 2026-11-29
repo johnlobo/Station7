@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.0" orientation="orthogonal" renderorder="right-down" width="6" height="4" tilewidth="8" tileheight="8" nextobjectid="64">
+ <tileset firstgid="1" name="tiles" tilewidth="8" tileheight="8" tilecount="22" columns="22">
+  <image source="bg-tiles.png" width="176" height="8"/>
+ </tileset>
+ <layer name="background" width="6" height="4">
+  <data encoding="csv">
+21,21,21,21,21,21,
+21,22,22,22,22,21,
+21,22,22,22,22,21,
+21,21,21,21,21,21
+</data>
+ </layer>
+ <objectgroup name="Objects">
+  <object id="28" name="digito" x="4" y="8" width="8" height="8">
+   <properties>
+    <property name="ID" type="int" value="28"/>
+    <property name="depth" type="int" value="16"/>
+    <property name="direction" value="0"/>
+    <property name="state" value="number"/>
+   </properties>
+  </object>
+  <object id="29" name="digito" x="14" y="8" width="8" height="8">
+   <properties>
+    <property name="ID" type="int" value="29"/>
+    <property name="depth" type="int" value="16"/>
+    <property name="direction" value="0"/>
+    <property name="state" value="number"/>
+   </properties>
+  </object>
+  <object id="30" name="digito" x="24" y="8" width="8" height="8">
+   <properties>
+    <property name="ID" type="int" value="30"/>
+    <property name="depth" type="int" value="16"/>
+    <property name="direction" value="0"/>
+    <property name="state" value="number"/>
+   </properties>
+  </object>
+  <object id="31" name="digito" x="34" y="8" width="8" height="8">
+   <properties>
+    <property name="ID" type="int" value="31"/>
+    <property name="depth" type="int" value="16"/>
+    <property name="direction" value="0"/>
+    <property name="state" value="number"/>
+   </properties>
+  </object>
+  <object id="32" name="boton" x="16" y="20" width="16" height="8">
+   <properties>
+    <property name="ID" type="int" value="32"/>
+    <property name="depth" type="int" value="28"/>
+    <property name="direction" value="front"/>
+    <property name="state" value="idle"/>
+   </properties>
+  </object>
+ </objectgroup>
+</map>

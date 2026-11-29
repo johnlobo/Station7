@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.0" orientation="orthogonal" renderorder="right-down" width="14" height="11" tilewidth="8" tileheight="8" nextobjectid="64">
+ <tileset firstgid="1" name="tiles" tilewidth="8" tileheight="8" tilecount="22" columns="22">
+  <image source="bg-tiles.png" width="176" height="8"/>
+ </tileset>
+ <tileset firstgid="23" name="collision" tilewidth="8" tileheight="8" tilecount="2" columns="2">
+  <image source="bg-collision-masks.png" width="16" height="8"/>
+ </tileset>
+ <layer name="background" width="14" height="11">
+  <data encoding="csv">
+8,8,8,8,8,8,8,8,8,8,8,8,8,8,
+14,14,14,14,15,14,14,14,14,15,14,14,14,14,
+14,14,15,15,14,14,14,14,15,15,14,14,14,15,
+14,14,15,14,14,14,14,15,14,14,14,14,15,14,
+14,15,14,14,14,14,15,14,14,14,14,15,14,14,
+11,11,11,11,11,11,11,11,11,11,11,11,11,11,
+4,5,4,5,4,5,4,5,4,5,4,5,4,5,
+5,4,5,4,5,4,5,4,5,4,5,4,5,4,
+4,5,4,5,4,5,4,5,4,5,4,5,4,5,
+5,4,5,4,5,4,5,4,5,4,5,4,5,4,
+4,5,4,5,4,5,4,5,4,5,4,5,4,5
+</data>
+ </layer>
+ <layer name="collision" width="14" height="11">
+  <data encoding="csv">
+24,24,24,24,24,24,24,24,24,24,24,24,24,24,
+24,24,24,24,24,24,24,24,24,24,24,24,24,24,
+24,24,24,24,24,24,24,24,24,24,24,24,24,24,
+24,24,24,24,24,24,24,24,24,24,24,24,24,24,
+24,24,24,24,24,24,24,24,24,24,24,24,24,24,
+24,24,24,24,24,24,24,24,24,24,24,24,24,24,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0
+</data>
+ </layer>
+ <objectgroup name="Objects">
+  <object id="17" name="cafetera" x="16" y="24" width="16" height="24">
+   <properties>
+    <property name="ID" type="int" value="17"/>
+    <property name="depth" type="int" value="48"/>
+    <property name="direction" value="front"/>
+    <property name="state" value="closed"/>
+   </properties>
+  </object>
+  <object id="37" name="mesa" x="48" y="52" width="24" height="16">
+   <properties>
+    <property name="ID" type="int" value="37"/>
+    <property name="depth" type="int" value="68"/>
+    <property name="direction" value="front"/>
+    <property name="state" value="idle"/>
+   </properties>
+  </object>
+  <object id="18" name="nota" x="54" y="48" width="8" height="8">
+   <properties>
+    <property name="ID" type="int" value="18"/>
+    <property name="depth" type="int" value="70"/>
+    <property name="direction" value="front"/>
+    <property name="state" value="idle"/>
+   </properties>
+  </object>
+  <object id="19" name="foto-obj" x="66" y="48" width="8" height="8">
+   <properties>
+    <property name="ID" type="int" value="19"/>
+    <property name="depth" type="int" value="70"/>
+    <property name="direction" value="front"/>
+    <property name="state" value="idle"/>
+   </properties>
+  </object>
+  <object id="41" name="cartel" x="30" y="32" width="16" height="8">
+   <properties>
+    <property name="ID" type="int" value="41"/>
+    <property name="depth" type="int" value="40"/>
+    <property name="direction" value="front"/>
+    <property name="state" value="idle"/>
+   </properties>
+  </object>
+  <object id="43" name="altavoz" x="74" y="32" width="8" height="8">
+   <properties>
+    <property name="ID" type="int" value="43"/>
+    <property name="depth" type="int" value="40"/>
+    <property name="direction" value="front"/>
+    <property name="state" value="idle"/>
+   </properties>
+  </object>
+  <object id="20" name="puerta" x="92" y="16" width="16" height="32">
+   <properties>
+    <property name="ID" type="int" value="20"/>
+    <property name="depth" type="int" value="48"/>
+    <property name="direction" value="front"/>
+    <property name="state" value="exit"/>
+   </properties>
+  </object>
+  <object id="63" name="player" x="44" y="64" width="8" height="16">
+   <properties>
+    <property name="ID" type="int" value="63"/>
+    <property name="depth" type="int" value="80"/>
+    <property name="direction" value="down"/>
+    <property name="state" value="idle"/>
+   </properties>
+  </object>
+ </objectgroup>
+</map>
